@@ -25,8 +25,21 @@ var match = uaFull.match(/PlayStation 4[ /]([\d.]+)/i);
 var isPS4 = match !== null;
 var fwVersion = isPS4 ? match[1] : "Unknown";
 var fwNum = parseFloat(fwVersion);
+var ULTRA_HOST_KEY = "gh-ultra-hostlogs-v1";
+var ULTRA_HOST_START = Date.now();
+function ultraHostLog(tag, detail) {
+    try {
+        var rows = JSON.parse(localStorage.getItem(ULTRA_HOST_KEY) || "[]");
+        if (!Array.isArray(rows)) rows = [];
+        rows.push({time:new Date().toISOString(),elapsedMs:Date.now()-ULTRA_HOST_START,
+            firmware:fwVersion,tag:String(tag),detail:String(detail||"").slice(0,180)});
+        if (rows.length > 100) rows = rows.slice(-100);
+        localStorage.setItem(ULTRA_HOST_KEY, JSON.stringify(rows));
+    } catch (e) {}
+}
 
 function onScriptError() {
+    ultraHostLog("SCRIPT-ERROR", "No se pudo cargar el script del exploit");
     msgs.innerHTML = "Content not Found! - Clear Browser Data and Re-Install Cache ...";
 }
 
@@ -34,6 +47,7 @@ var hostStarted = false;
 var cacheWaiting = false;
 function startHost() {
 if (hostStarted) return;
+ultraHostLog("HOST-START", "cacheStatus=" + (window.applicationCache ? window.applicationCache.status : "missing"));
 if (!isPS4) {
     msgs.innerHTML = "Open this host in the PS4 browser.<br>Supported firmware: 5.05, 5.07, 7.00-8.52, 9.00-9.60, 10.00-11.02, 11.50-12.02, 12.50-13.00, 13.02-13.52, and 14.00-14.02";
 } else {
@@ -54,19 +68,26 @@ if (!isPS4) {
         msgs.textContent = "Checking or updating offline cache... Please Wait";
         if (!cacheWaiting) {
             cacheWaiting = true;
-            cache.addEventListener("noupdate", startHost, false);
+            cache.addEventListener("checking", function () { ultraHostLog("CACHE-CHECKING"); }, false);
+            cache.addEventListener("downloading", function () { ultraHostLog("CACHE-DOWNLOADING"); }, false);
+            cache.addEventListener("progress", function (e) { ultraHostLog("CACHE-PROGRESS", (e.loaded || 0) + "/" + (e.total || 0)); }, false);
+            cache.addEventListener("noupdate", function () { ultraHostLog("CACHE-NOUPDATE"); startHost(); }, false);
             cache.addEventListener("cached", function () {
+                ultraHostLog("CACHE-CACHED", "offline cache installed");
                 msgs.textContent = "Cache Installed Successfully. Close And Re-Open Your Browser.";
             }, false);
             cache.addEventListener("updateready", function () {
+                ultraHostLog("CACHE-UPDATED", "offline cache updated");
                 msgs.textContent = "Cache Updated. Close And Re-Open Your Browser.";
             }, false);
             cache.addEventListener("error", function () {
+                ultraHostLog("CACHE-ERROR", "applicationCache update error");
                 // An offline update check may fail while a complete cache stays usable.
                 if (cache.status === 1) startHost();
                 else msgs.textContent = "Cache check failed. Close And Re-Open Your Browser.";
             }, false);
             cache.addEventListener("obsolete", function () {
+                ultraHostLog("CACHE-OBSOLETE", "cache invalidated");
                 msgs.textContent = "Offline cache is obsolete. Clear Browser Data and Re-Install Cache.";
             }, false);
         }
@@ -79,6 +100,7 @@ if (!isPS4) {
         return;
     }
     hostStarted = true;
+    ultraHostLog("CACHE-READY", "status=" + cache.status);
     if (window.applicationCache.status == '0') {
         if (fwNum == 5.05 || fwNum == 5.07) {
             window.location.replace("cache505.html");
