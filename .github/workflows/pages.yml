@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Verify G2All assets
+        run: python3 tools/verify_g2all.py
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
