@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Fail the Pages build if a G2All AppCache resource is missing or mismatched."""
+from pathlib import Path
+from urllib.parse import urlsplit
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+G2ALL = ROOT / "g2all"
+MANIFESTS = ("505.manifest", "700.manifest", "900.manifest", "css.manifest", "slopkit.manifest")
+errors = []
+checked = 0
+
+for name in MANIFESTS:
+    manifest = G2ALL / name
+    if not manifest.is_file():
+        errors.append(f"missing manifest: {manifest.relative_to(ROOT)}")
+        continue
+    section = ""
+    for raw in manifest.read_text(encoding="utf-8-sig").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or line == "CACHE MANIFEST":
+            continue
+        if line.endswith(":") and line[:-1] in {"CACHE", "NETWORK", "FALLBACK"}:
+            section = line[:-1]
+            continue
+        if section != "CACHE" or line == "*":
+            continue
+        path = urlsplit(line.replace("\\\\", "/")).path
+        if not path or path.startswith(("http://", "https://", "data:")):
+            continue
+        target = (manifest.parent / path).resolve()
+        try:
+            target.relative_to(ROOT.resolve())
+        except ValueError:
+            errors.append(f"{name}: path escapes site root: {line}")
+            continue
+        checked += 1
+        if not target.is_file():
+            errors.append(f"{name}: missing cache resource: {line}")
+
+required = {
+    "g2all/goldhen_2.4b18.14.bin": 298776,
+    "g2all/slopkit/patches/1352.bin": 632,
+}
+for rel, expected_size in required.items():
+    path = ROOT / rel
+    if not path.is_file():
+        errors.append(f"missing required 13.52 asset: {rel}")
+    elif path.stat().st_size != expected_size:
+        errors.append(f"wrong size for {rel}: {path.stat().st_size}, expected {expected_size}")
+
+if errors:
+    print("G2All verification FAILED:")
+    for error in errors:
+        print(f" - {error}")
+    sys.exit(1)
+
+print(f"G2All verification OK: {len(MANIFESTS)} manifests, {checked} cache resources, 13.52 payload and patch sizes.")
