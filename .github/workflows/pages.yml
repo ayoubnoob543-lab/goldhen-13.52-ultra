@@ -21,6 +21,11 @@ jobs:
         uses: actions/checkout@v4
       - name: Verify G2All assets
         run: python3 tools/verify_g2all.py
+      - name: Check JavaScript syntax
+        run: |
+          node --check --input-type=module < assets/app.js
+          node --check --input-type=module < g2all/slopkit/jb.js
+          node --check --input-type=module < telemetry/worker.js
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
