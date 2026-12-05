@@ -21,12 +21,21 @@ h1#msgs{font-size:21px;font-weight:500;line-height:1.6;min-height:96px;margin:0 
 <body>
 <script>
 history.replaceState(null,null,'index.html');var histlength=history.length;history.go(-histlength);
-function DLProgress(e){Percent=(Math.round(e.loaded / e.total * 100));window.msgs.innerHTML="Installing Offline Cache: " + Percent + "%";}
-function DisplayCacheProgress(){window.msgs.innerHTML="Cache Installed Successfully ✔";setTimeout(function(){window.msgs.innerHTML="Now Close And Re-Open Your Browser ...";},1500);}
+function cacheLog(tag, detail) {
+  try {
+    var key="gh-ultra-hostlogs-v1", rows=JSON.parse(localStorage.getItem(key)||"[]");
+    if(!Array.isArray(rows)) rows=[];
+    rows.push({time:new Date().toISOString(),tag:tag,detail:String(detail||"").slice(0,180),firmware:"13.52"});
+    if(rows.length>100) rows=rows.slice(-100);
+    localStorage.setItem(key,JSON.stringify(rows));
+  } catch(e) {}
+}
+function DLProgress(e){Percent=(Math.round(e.loaded / e.total * 100));window.msgs.innerHTML="Installing Offline Cache: " + Percent + "%";cacheLog("CACHE-INSTALL-PROGRESS",Percent+"%");}
+function DisplayCacheProgress(){cacheLog("CACHE-INSTALLED","offline cache ready");window.msgs.innerHTML="Cache Installed Successfully ✔";setTimeout(function(){window.msgs.innerHTML="Now Close And Re-Open Your Browser ...";},1500);}
 window.applicationCache.addEventListener("progress",DLProgress,false);
 window.applicationCache.oncached=function(e){DisplayCacheProgress();};
 window.applicationCache.onupdateready=function(e){DisplayCacheProgress();};
-window.applicationCache.onerror=function(e){window.msgs.innerHTML="Error Installing Cache! - Clear and Re-Open Your Browser ...";};
+window.applicationCache.onerror=function(e){cacheLog("CACHE-INSTALL-ERROR","applicationCache error");window.msgs.innerHTML="Error Installing Cache! - Clear and Re-Open Your Browser ...";};
 </script>
 <div class="card">
 <div class="brand">PlayStation 4 - Local Host</div>
@@ -38,25 +47,5 @@ window.applicationCache.onerror=function(e){window.msgs.innerHTML="Error Install
 <p class="credits">Special thanks to <a href="https://twitter.com/_AlAzif">@_AlAzif</a>, ChendoChap, <a href="https://x.com/Kameleonre_">@Kameleonre_</a>, SiSTR0 and Abc.<br>Original host by <a href="https://gamerhack.github.io/g2all/">GamerHack</a> - hosted by patnawa.</p>
 </div>
 
-<script>
-(function () {
-    var manifestName = "slopkit.manifest";
-    if (!manifestName) return;
-    try {
-        fetch(manifestName + "?cb=" + Date.now()).then(function (r) {
-            if (!r.ok) throw new Error("http " + r.status);
-            return r.text();
-        }).then(function (text) {
-            var m = text.match(/revision (\d+)/);
-            if (!m) return;
-            var chip = document.getElementById("revchip");
-            if (chip) {
-                chip.style.display = "inline-block";
-                chip.textContent = "Site revision " + m[1] + " (online)";
-            }
-        }).catch(function () { });
-    } catch (eRev) { }
-})();
-</script>
 </body>
 </html>
