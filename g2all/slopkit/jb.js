@@ -30,6 +30,34 @@ const lines = [];
 let alreadyLoaded = false;
 const params = new URLSearchParams(location.search);
 
+/* GOLDHEN ULTRA telemetry: saved locally after each milestone. */
+const ULTRA_RUN_KEY = "gh-ultra-runlogs-v1";
+const ULTRA_RUN_ID = Date.now().toString(36) + "-" + Math.floor(Math.random() * 0x1000000).toString(36);
+const ULTRA_RUN_STARTED = new Date().toISOString();
+const ULTRA_MONO_START = (window.performance && performance.now) ? performance.now() : 0;
+const ultraEvents = [];
+let ultraFirmware = "detecting";
+let ultraOutcome = "running";
+function ultraElapsed() {
+  return (window.performance && performance.now)
+    ? Math.round(performance.now() - ULTRA_MONO_START)
+    : Math.max(0, Date.now() - Date.parse(ULTRA_RUN_STARTED));
+}
+function persistUltraRun() {
+  try {
+    let all = JSON.parse(localStorage.getItem(ULTRA_RUN_KEY) || "[]");
+    if (!Array.isArray(all)) all = [];
+    const record = {
+      id: ULTRA_RUN_ID, startedAt: ULTRA_RUN_STARTED, firmware: ultraFirmware,
+      outcome: ultraOutcome, durationMs: ultraElapsed(), events: ultraEvents.slice(-120)
+    };
+    const at = all.findIndex(function (item) { return item && item.id === ULTRA_RUN_ID; });
+    if (at >= 0) all[at] = record; else all.push(record);
+    if (all.length > 30) all = all.slice(-30);
+    localStorage.setItem(ULTRA_RUN_KEY, JSON.stringify(all));
+  } catch (e) {}
+}
+
 function hostOk() {
   var m = document.getElementById("msgs") || document.getElementById("msg");
   if (m) m.innerHTML = "GoldHEN v2.4b18.14 Loaded ...";
@@ -70,6 +98,8 @@ function showNotice(text) {
 function showRetry() {
   if (retryShown) return;
   retryShown = true;
+  if (ultraOutcome === "running") ultraOutcome = "retry";
+  persistUltraRun();
   try { hostRetry(); } catch (e) {}
   try { if (document.body) document.body.className = "fail"; } catch (e) {}
 }
@@ -300,6 +330,9 @@ if (SHOW_LOG && !SENT_HOME && document.body) {
    handles armed, and then only a cold start is safe. */
 function finishUI(ok, ran) {
   endWatchdog();
+  ultraOutcome = alreadyLoaded ? "already_loaded" : (ok ? "success" : (ran ? "failure" : "retry"));
+  mark("RUN-END", ultraOutcome + " ms=" + ultraElapsed());
+  persistUltraRun();
   if (alreadyLoaded) hostAlready();
   else if (ok) hostOk();
   else if (ran) hostFail();
@@ -320,6 +353,11 @@ function mark(tag, detail) {
         : "  " + detail
     ),
   );
+
+  ultraEvents.push({ elapsedMs: ultraElapsed(), tag: String(tag),
+    detail: detail == null ? "" : String(detail).slice(0, 220) });
+  if (ultraEvents.length > 120) ultraEvents.shift();
+  persistUltraRun();
 
   if (lines.length > 600) {
     lines.splice(
@@ -342,6 +380,15 @@ function mark(tag, detail) {
 function trace(tag, detail) {
   if (VERBOSE) mark(tag, detail);
 }
+window.addEventListener("error", function (event) {
+  try { mark("WINDOW-ERROR", (event && event.message) || "unknown script error"); } catch (e) {}
+}, true);
+window.addEventListener("unhandledrejection", function (event) {
+  try {
+    const reason = event && event.reason;
+    mark("UNHANDLED-REJECTION", reason && reason.message ? reason.message : String(reason || "unknown"));
+  } catch (e) {}
+}, false);
 function state(t, c) {
   if (!SHOW_LOG || !stateEl) return;
   stateEl.textContent = t;
@@ -398,8 +445,11 @@ let mainMf = null,
   let p = null;
 
   try {
-    await new Promise(function (r) { setTimeout(r, 100); });
+    mark("RUN-START", "G2All chain");
+    /* Paint one frame instead of waiting a fixed 100 ms on every launch. */
+    await new Promise(function (r) { setTimeout(r, 16); });
     const { key, off } = offsetsFor(navigator.userAgent);
+    ultraFirmware = key || "unknown";
     mark("FW", key || "(not a PS4 UA)");
     if (!off) {
       try {
@@ -500,6 +550,8 @@ let mainMf = null,
 
       const PRIMITIVE_LOUD = /FAIL|ERROR|THREW|RETRY|ABORT|PASS/i;
 
+      mark("PRIMITIVE-BEGIN", "maxAttempts=" + ATTEMPTS);
+      const primitiveStarted = ultraElapsed();
       const carrier = await establishPrimitive({
         maxAttempts: ATTEMPTS,
         onEvent: function (tag, detail, attempt) {
@@ -557,10 +609,7 @@ let mainMf = null,
         );
       }
 
-      mark(
-        "PRIMITIVE-ONLY",
-        primitiveOk ? "PASS" : "FAIL",
-      );
+      mark("PRIMITIVE-ONLY", (primitiveOk ? "PASS" : "FAIL") + " ms=" + (ultraElapsed() - primitiveStarted));
 
       finishUI(primitiveOk);
       return;
@@ -667,6 +716,8 @@ let mainMf = null,
     await new Promise((r) => setTimeout(r, 0));
 
     const PRIMITIVE_LOUD = /FAIL|ERROR|THREW|RETRY|ABORT|PASS/i;
+    mark("PRIMITIVE-BEGIN", "maxAttempts=" + ATTEMPTS);
+    const primitiveStarted = ultraElapsed();
     const carrier = await establishPrimitive({
       maxAttempts: ATTEMPTS,
       onEvent: (t, d, a) =>
@@ -685,7 +736,7 @@ let mainMf = null,
         " promoted=" +
         pairStatus.promoted,
     );
-    mark("PRIMITIVE-OK", "");
+    mark("PRIMITIVE-OK", "ms=" + (ultraElapsed() - primitiveStarted));
 
     const cell = p.leakval(Math.expm1);
     const nativeFn = p.read8(
@@ -1002,6 +1053,8 @@ let mainMf = null,
          (afterglow=probe) fires no trigger and patches nothing, so a restored
          page may run that. */
       let agOk = false, agRan = false;
+      const afterglowStarted = ultraElapsed();
+      mark("AFTERGLOW-BEGIN", "fw=" + fwKey);
       try {
         const ag = await import("./afterglow.js");
         // Exactly what afterglow reaches for, counted rather than guessed.
@@ -1024,6 +1077,7 @@ let mainMf = null,
       } catch (agError) {
         mark("AG-FAIL", agError && agError.message ? agError.message : String(agError));
       }
+      mark("AFTERGLOW-END", "ok=" + agOk + " ms=" + (ultraElapsed() - afterglowStarted));
       finishUI(agOk, agRan);
       // Only mark session done on success so a failed run can be retried.
       if (agOk) {
@@ -1042,6 +1096,8 @@ let mainMf = null,
     try { finishUI(false); } catch (e) {}
   } catch (eOuter) {
     try { mark("JB-THREW", (eOuter && eOuter.message) || String(eOuter)); } catch (e) {}
+    ultraOutcome = "exception";
+    persistUltraRun();
     endWatchdog();
     // Put it on the television. A failure in the WebKit stage touched
     // NOTHING -- no apm unit spent, no kernel byte written. Reopening the
