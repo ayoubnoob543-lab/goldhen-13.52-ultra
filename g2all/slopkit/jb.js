@@ -109,6 +109,8 @@ let terminal = false;
 const watchdog = setInterval(function () {
   if (terminal) return;
   if (Date.now() - lastMark > WATCHDOG_MS) {
+    ultraOutcome = "watchdog_timeout";
+    try { mark("WATCHDOG-TIMEOUT", "no progress for " + WATCHDOG_MS + "ms"); } catch (e) {}
     endWatchdog();
     showRetry();
   }
@@ -1103,5 +1105,11 @@ let mainMf = null,
     // NOTHING -- no apm unit spent, no kernel byte written. Reopening the
     // browser is enough; rebooting the console would waste a cycle.
     showRetry();
+  } finally {
+    if (ultraOutcome === "running") {
+      ultraOutcome = "incomplete";
+      try { mark("RUN-INCOMPLETE", "chain returned without a terminal result"); } catch (e) {}
+    }
+    persistUltraRun();
   }
 })();
