@@ -2404,13 +2404,18 @@ async function attempt(ctx, opts) {
   /* Default GoldHEN only. Binary sits next to index.html. */
   const want = (ctx.params && ctx.params.get("payload")) || "goldhen_2.4b18.14.bin";
   const mode = (ctx.params && ctx.params.get("mode")) || "goldhen";
-  if (want !== "0" && want !== "") {
-    iface.payload = (mode === "goldhen")
-      ? await loadEnabler(want, k, kbase, hostFree)
-      : await loadPayload(want);
+  if (want === "0" || want === "") {
+    say("[e] payload disabled -- GoldHEN was not loaded; run is not a success");
+    return false;
   }
-  say("done -- jailbroken, rwx open, syscall 11 is a kexec gate"
-      + (iface.payload ? ", enabler running" : ""));
+  iface.payload = (mode === "goldhen")
+    ? await loadEnabler(want, k, kbase, hostFree)
+    : await loadPayload(want);
+  if (!iface.payload) {
+    say("[e] payload loader returned false -- GoldHEN NOT LOADED; run is not a success");
+    return false;
+  }
+  say("done -- jailbroken, rwx open, syscall 11 is a kexec gate, enabler running");
   return iface;
 }
 
