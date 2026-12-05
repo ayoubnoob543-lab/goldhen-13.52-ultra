@@ -49,6 +49,8 @@ if "fetch(manifestName" in cache_page or "?cb=" in cache_page:
 slopkit_manifest = (G2ALL / "slopkit.manifest").read_text(encoding="utf-8")
 if "revision 18" not in slopkit_manifest:
     errors.append("slopkit cache revision was not bumped for the offline-first launcher")
+if "slopkit\\jb.js?v=22" not in slopkit_manifest:
+    errors.append("slopkit manifest does not cache the corrected jb.js?v=22 launcher")
 
 required = {
     "g2all/goldhen_2.4b18.14.bin": 298776,
