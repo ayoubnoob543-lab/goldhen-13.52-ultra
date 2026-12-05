@@ -25,6 +25,7 @@ jobs:
         run: |
           node --check --input-type=module < assets/app.js
           node --check --input-type=module < g2all/slopkit/jb.js
+          node --check --input-type=module < g2all/slopkit/afterglow.js
           node --check --input-type=module < telemetry/worker.js
       - name: Configure Pages
         uses: actions/configure-pages@v5
