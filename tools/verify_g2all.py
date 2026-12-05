@@ -38,6 +38,15 @@ for name in MANIFESTS:
         if not target.is_file():
             errors.append(f"{name}: missing cache resource: {line}")
 
+# The 13.52 launcher must stay offline-first: no per-launch cache-busting fetch.
+launcher = (G2ALL / "index.html").read_text(encoding="utf-8")
+if "fetch(manifestName" in launcher or "Date.now()" in launcher:
+    errors.append("launcher still forces a network request on every start")
+
+slopkit_manifest = (G2ALL / "slopkit.manifest").read_text(encoding="utf-8")
+if "revision 16" not in slopkit_manifest:
+    errors.append("slopkit cache revision was not bumped for the offline-first launcher")
+
 required = {
     "g2all/goldhen_2.4b18.14.bin": 298776,
     "g2all/slopkit/patches/1352.bin": 632,
