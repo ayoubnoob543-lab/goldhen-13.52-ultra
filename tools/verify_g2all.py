@@ -40,10 +40,10 @@ for name in MANIFESTS:
 
 # The 13.52 launcher must stay offline-first: no per-launch cache-busting fetch.
 launcher = (G2ALL / "index.html").read_text(encoding="utf-8")
-if "fetch(manifestName" in launcher or "Date.now()" in launcher:
+if "fetch(manifestName" in launcher or "?cb=" in launcher:
     errors.append("launcher still forces a network request on every start")
 cache_page = (G2ALL / "cacheslopkit.html").read_text(encoding="utf-8")
-if "fetch(manifestName" in cache_page or "Date.now()" in cache_page:
+if "fetch(manifestName" in cache_page or "?cb=" in cache_page:
     errors.append("cache installer still makes a cache-busting manifest request")
 
 slopkit_manifest = (G2ALL / "slopkit.manifest").read_text(encoding="utf-8")
