@@ -5,7 +5,7 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 function renderAuto(){
 const runs=readArray(RUN_KEY),hosts=readArray(HOST_KEY),rows=[];
 runs.slice().reverse().forEach(r=>{
-const label={success:'ÉXITO',primitive_only:'FASE 1 OK',already_loaded:'YA ACTIVADO',failure:'FALLO',retry:'REINTENTO',exception:'EXCEPCIÓN',running:'EN CURSO',watchdog_timeout:'TIMEOUT'}[r.outcome]||String(r.outcome||'RUN');
+const label={success:'GOLDHEN CARGADO',primitive_only:'FASE 1 OK',already_loaded:'GOLDHEN YA CARGADO EN ESTA SESIÓN',kernel_root_unverified:'ROOT DETECTADO · GOLDHEN SIN VERIFICAR',failure:'FALLO',retry:'REINTENTO',exception:'EXCEPCIÓN',running:'EN CURSO',watchdog_timeout:'TIMEOUT'}[r.outcome]||String(r.outcome||'RUN');
 const events=(r.events||[]).slice(-10).map(e=>escapeHtml(e.elapsedMs+'ms · '+e.tag+(e.detail?' · '+e.detail:''))).join(' | ');
 const p1=(r.events||[]).find(e=>e.tag==='PRIMITIVE-OK'||e.tag==='PRIMITIVE-ONLY');
 const p1match=p1&&String(p1.detail||'').match(/ms=(\d+)/);
