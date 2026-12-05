@@ -28,7 +28,7 @@ const endpoint=$('logEndpoint').value.trim(),key=$('logKey').value.trim(),status
 if(endpoint.indexOf('https://')!==0||!key){status.textContent='Introduce el endpoint HTTPS y la clave del Worker.';return}
 localStorage.setItem(CFG_KEY,JSON.stringify({endpoint,key}));status.textContent='Subiendo diagnóstico…';
 try{
-const payload={schema:1,id:'bundle-'+Date.now().toString(36),firmware:'13.52',exportedAt:new Date().toISOString(),manualLogs:logs,exploitRuns:readArray(RUN_KEY),hostEvents:readArray(HOST_KEY)};
+const compactRuns=readArray(RUN_KEY).slice(-5).map(r=>Object.assign({},r,{events:(r.events||[]).slice(-40)}));\nconst payload={schema:1,id:'bundle-'+Date.now().toString(36),firmware:'13.52',exportedAt:new Date().toISOString(),manualLogs:logs.slice(-40),exploitRuns:compactRuns,hostEvents:readArray(HOST_KEY).slice(-50)};
 const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify(payload)});
 if(!res.ok)throw new Error('HTTP '+res.status+' '+(await res.text()).slice(0,180));
 status.textContent='Logs enviados a GitHub correctamente.';
