@@ -1047,10 +1047,16 @@ let mainMf = null,
         const uidNow = sc(SYS.getuid).i32;
         mark("JB-PROBE", "setuid=" + suRv + " uid=" + uidNow);
         if (suRv === 0 && uidNow === 0) {
-          alreadyLoaded = true;
-          mark("JB-ALREADY", "kernel already patched -- afterglow skipped");
+          ultraOutcome = "kernel_root_unverified";
+          mark("JB-ROOT-UNVERIFIED", "uid=0 detected; this does NOT prove GoldHEN is loaded; kernel stage skipped for safety");
           endWatchdog();
-          hostAlready();
+          state("kernel root detected · GoldHEN unverified", "warn");
+          var rootMessage = document.getElementById("msgs") || document.getElementById("msg");
+          if (rootMessage) {
+            rootMessage.textContent = "KERNEL CON ROOT · GOLDHEN NO VERIFICADO";
+            rootMessage.style.color = "yellow";
+          }
+          persistUltraRun();
           try {
             if (mainArmed && mainMf && mainOrig && p) {
               p.write8(mainMf, mainOrig);
