@@ -184,35 +184,15 @@ if (document.readyState === "loading") {
 </div>
 
 <script>
+/* Offline-first: do not fetch the manifest on every launch.
+   The PS4 Application Cache already validates and updates this manifest.
+   A cache-busting request here only adds network latency and can fail offline. */
 (function () {
-    var manifestName = (function () {
-        var name = null;
-        try {
-            if (typeof fwNum === "number" && typeof isPS4 !== "undefined" && isPS4) {
-                name = fwNum >= 11.50 && fwNum <= 14.02 ? "slopkit.manifest"
-                    : fwNum >= 10.00 && fwNum <= 11.02 ? "css.manifest"
-                    : fwNum >= 9.00 && fwNum <= 9.60 ? "900.manifest"
-                    : fwNum >= 7.00 && fwNum <= 8.52 ? "700.manifest"
-                    : (fwNum === 5.05 || fwNum === 5.07) ? "505.manifest" : null;
-            }
-        } catch (eFw) { }
-        return name;
-    })();
-    if (!manifestName) return;
-    try {
-        fetch(manifestName + "?cb=" + Date.now()).then(function (r) {
-            if (!r.ok) throw new Error("http " + r.status);
-            return r.text();
-        }).then(function (text) {
-            var m = text.match(/revision (\d+)/);
-            if (!m) return;
-            var chip = document.getElementById("revchip");
-            if (chip) {
-                chip.style.display = "inline-block";
-                chip.textContent = "Site revision " + m[1] + " (online)";
-            }
-        }).catch(function () { });
-    } catch (eRev) { }
+    var chip = document.getElementById("revchip");
+    if (chip) {
+        chip.style.display = "inline-block";
+        chip.textContent = "Offline-first · local mirror";
+    }
 })();
 </script>
 </body>
