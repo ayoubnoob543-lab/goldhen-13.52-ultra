@@ -1,0 +1,5 @@
+GOLDHEN ULTRA local mirror
+Upstream: patnawa/GoldhenPS4 1.0.7 (dist/g2all)
+Target firmware: PS4 13.52
+All 97 upstream dist/g2all files were copied with matching Git blob hashes.
+Shared cache assets img.jpg and style.css are stored at the repository root as required by the upstream AppCache manifests.
