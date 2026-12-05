@@ -48,6 +48,7 @@ var cacheWaiting = false;
 function startHost() {
 if (hostStarted) return;
 ultraHostLog("HOST-START", "cacheStatus=" + (window.applicationCache ? window.applicationCache.status : "missing"));
+try { localStorage.setItem("gh-ultra-host-start", String(Date.now())); } catch (e) {}
 if (!isPS4) {
     msgs.innerHTML = "Open this host in the PS4 browser.<br>Supported firmware: 5.05, 5.07, 7.00-8.52, 9.00-9.60, 10.00-11.02, 11.50-12.02, 12.50-13.00, 13.02-13.52, and 14.00-14.02";
 } else {
