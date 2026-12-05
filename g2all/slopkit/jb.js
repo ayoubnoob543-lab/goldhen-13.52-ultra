@@ -615,8 +615,17 @@ let mainMf = null,
       }
 
       mark("PRIMITIVE-ONLY", (primitiveOk ? "PASS" : "FAIL") + " ms=" + (ultraElapsed() - primitiveStarted));
-
-      finishUI(primitiveOk);
+      if (primitiveOk) {
+        ultraOutcome = "primitive_only";
+        endWatchdog();
+        state("Fase 1 OK · kernel no ejecutado", "done");
+        var primitiveMessage = document.getElementById("msgs") || document.getElementById("msg");
+        if (primitiveMessage) primitiveMessage.textContent = "FASE 1 OK · KERNEL NO EJECUTADO";
+        mark("RUN-END", "primitive_only ms=" + ultraElapsed());
+        persistUltraRun();
+      } else {
+        finishUI(false, false);
+      }
       return;
     }
 
