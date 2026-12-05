@@ -7,7 +7,11 @@ const runs=readArray(RUN_KEY),hosts=readArray(HOST_KEY),rows=[];
 runs.slice().reverse().forEach(r=>{
 const label={success:'ÉXITO',primitive_only:'FASE 1 OK',already_loaded:'YA ACTIVADO',failure:'FALLO',retry:'REINTENTO',exception:'EXCEPCIÓN',running:'EN CURSO',watchdog_timeout:'TIMEOUT'}[r.outcome]||String(r.outcome||'RUN');
 const events=(r.events||[]).slice(-10).map(e=>escapeHtml(e.elapsedMs+'ms · '+e.tag+(e.detail?' · '+e.detail:''))).join(' | ');
-rows.push('<div class="logrow"><time>'+escapeHtml(r.startedAt||'')+'</time><b class="'+((r.outcome==='success'||r.outcome==='already_loaded'||r.outcome==='primitive_only')?'ok':'bad')+'">'+label+'</b><span>FW '+escapeHtml(r.firmware||'?')+' · '+escapeHtml(r.durationMs||0)+' ms · '+(r.hostToChainMs==null?'inicio n/d':('host→JS '+r.hostToChainMs+' ms'))+' · '+((r.events||[]).length)+' eventos</span><small>'+events+'</small></div>');
+const p1=(r.events||[]).find(e=>e.tag==='PRIMITIVE-OK'||e.tag==='PRIMITIVE-ONLY');
+const p1match=p1&&String(p1.detail||'').match(/ms=(\\d+)/);
+const p1ms=p1match?Number(p1match[1]):null;
+const p1text=p1ms==null?'fase 1 n/d':('fase 1 '+p1ms+' ms / 4000 ms '+(p1ms<=4000?'✓':'×'));
+rows.push('<div class="logrow"><time>'+escapeHtml(r.startedAt||'')+'</time><b class="'+((r.outcome==='success'||r.outcome==='already_loaded'||r.outcome==='primitive_only')?'ok':'bad')+'">'+label+'</b><span>FW '+escapeHtml(r.firmware||'?')+' · '+escapeHtml(r.durationMs||0)+' ms · '+(r.hostToChainMs==null?'inicio n/d':('host→JS '+r.hostToChainMs+' ms'))+' · '+escapeHtml(p1text)+' · '+((r.events||[]).length)+' eventos</span><small>'+events+'</small></div>');
 });
 hosts.slice().reverse().slice(0,12).forEach(e=>rows.push('<div class="logrow"><time>'+escapeHtml(e.time||'')+'</time><b>'+escapeHtml(e.tag||'HOST')+'</b><span>'+escapeHtml(e.detail||'')+'</span></div>'));
 $('autologlist').innerHTML=rows.length?rows.join(''):'<div class="empty">Todavía no hay ejecuciones automáticas registradas.</div>';
