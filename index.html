@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d18"><meta name="description" content="Panel local para iniciar G2All y registrar pruebas de GoldHEN en PS4.">
+<title>GOLDHEN ULTRA · PS4 13.52</title><link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="ambient"></div><header class="top"><a class="brand" href="./"><span class="mark">GH</span><span>GOLDHEN <b>ULTRA</b><small>PS4 · 13.52 LAB</small></span></a><span class="pill"><i></i> PANEL DE PRUEBAS</span></header>
+<main>
+<section class="hero"><div class="eyebrow">PLAYSTATION 4 · EXPLOIT LAUNCHER</div><h1>Tu PS4.<br><em>Tu sesión.</em></h1><p class="lead">Acceso rápido al host G2All y registro de cada prueba para poder medir estabilidad sin inventar resultados.</p>
+<div class="actions"><a class="primary" id="launch" href="https://patnawa.github.io/GoldhenPS4/g2all/" target="_blank" rel="noopener">ABRIR G2ALL <span>↗</span></a><button class="secondary" id="test">REGISTRAR PRUEBA</button></div>
+<p class="notice">El exploit se ejecuta en el navegador de la PS4. Esta página no puede activar GoldHEN por sí sola ni garantizar que quede permanente.</p></section>
+<section class="grid">
+<article class="panel status"><div class="panel-head"><span>ESTADO DE SESIÓN</span><span class="tag">LOCAL</span></div><div class="state"><span class="state-dot"></span><div><strong id="state">Sin verificar</strong><small id="stateHint">Abre G2All y registra el resultado manualmente.</small></div></div><div class="stats"><div><small>INTENTOS</small><b id="attempts">0</b></div><div><small>ÉXITOS</small><b id="success">0</b></div><div><small>FALLOS</small><b id="fails">0</b></div></div><div class="meter"><span id="rate"></span></div><small id="rateText">Tasa de éxito: —</small></article>
+<article class="panel"><div class="panel-head"><span>REGISTRAR RESULTADO</span><span class="tag">MANUAL</span></div><p class="muted">Después de probar G2All, indica qué ha ocurrido. No se detecta el estado del kernel automáticamente desde esta web.</p><div class="actions compact"><button class="success" id="ok">GOLDHEN ACTIVADO</button><button class="danger" id="fail">FALLO / CRASH</button></div><label class="field">Nota opcional<input id="note" maxlength="180" placeholder="Ej. se quedó congelado al cargar…"></label></article>
+</section>
+<section class="panel logs"><div class="panel-head"><span>HISTORIAL DE PRUEBAS</span><button class="text-btn" id="export">EXPORTAR JSON</button></div><div id="loglist" class="empty">Todavía no hay registros.</div><div class="foot-actions"><button class="text-btn" id="clear">BORRAR HISTORIAL LOCAL</button><span id="sync">Los registros se guardan en este navegador.</span></div></section>
+<footer>GOLDHEN ULTRA · Proyecto independiente, no afiliado a Sony ni a los autores de GoldHEN/G2All.</footer>
+</main><script src="assets/app.js"></script></body></html>
