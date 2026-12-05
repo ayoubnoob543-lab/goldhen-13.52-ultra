@@ -34,6 +34,7 @@ const params = new URLSearchParams(location.search);
 const ULTRA_RUN_KEY = "gh-ultra-runlogs-v1";
 const ULTRA_RUN_ID = Date.now().toString(36) + "-" + Math.floor(Math.random() * 0x1000000).toString(36);
 const ULTRA_RUN_STARTED = new Date().toISOString();
+const ULTRA_HOST_START_WALL = (function () { try { return Number(localStorage.getItem("gh-ultra-host-start") || 0); } catch (e) { return 0; } })();
 const ULTRA_MONO_START = (window.performance && performance.now) ? performance.now() : 0;
 const ultraEvents = [];
 let ultraFirmware = "detecting";
@@ -49,7 +50,9 @@ function persistUltraRun() {
     if (!Array.isArray(all)) all = [];
     const record = {
       id: ULTRA_RUN_ID, startedAt: ULTRA_RUN_STARTED, firmware: ultraFirmware,
-      outcome: ultraOutcome, durationMs: ultraElapsed(), events: ultraEvents.slice(-120)
+      outcome: ultraOutcome, durationMs: ultraElapsed(),
+      hostToChainMs: ULTRA_HOST_START_WALL ? Math.max(0, Date.now() - ULTRA_HOST_START_WALL) : null,
+      events: ultraEvents.slice(-120)
     };
     const at = all.findIndex(function (item) { return item && item.id === ULTRA_RUN_ID; });
     if (at >= 0) all[at] = record; else all.push(record);
