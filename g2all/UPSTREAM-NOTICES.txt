@@ -1,0 +1,8 @@
+GOLDHEN ULTRA — upstream notices
+
+This directory mirrors the 97 files from patnawa/GoldhenPS4 dist/g2all, upstream main branch, retrieved 2026-12-05.
+Upstream project: https://github.com/patnawa/GoldhenPS4
+Upstream live host: https://patnawa.github.io/GoldhenPS4/g2all/
+Upstream authorship and notices remain with their respective authors. The AGPL-3.0 license text is included in LICENSES/AGPL-3.0.txt. Consult the upstream repository for full provenance and third-party notices.
+
+The upstream 1.0.7 release declares support for firmware 13.52. This mirror does not imply hardware validation or guarantee a successful exploit run. Firmware routing must use the matching payload and patch data. Do not retry after an unsafe kernel-stage failure; follow the on-screen power-cycle instruction.
