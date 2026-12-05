@@ -25,7 +25,7 @@ for name in MANIFESTS:
             continue
         if section != "CACHE" or line == "*":
             continue
-        path = urlsplit(line.replace("\\\\", "/")).path
+        path = urlsplit(line.replace(chr(92), "/")).path
         if not path or path.startswith(("http://", "https://", "data:")):
             continue
         target = (manifest.parent / path).resolve()
