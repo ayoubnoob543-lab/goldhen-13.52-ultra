@@ -676,6 +676,28 @@ let mainMf = null,
     const PAYLOAD_FILE = OWN_KERNEL_STAGE
       ? (params.get("payload") || "goldhen_2.4b18.14.bin")
       : off.payload || "payload.bin";
+    /* Start static reads while WebKit is doing the primitive. The old path
+       waited until ring 0 was open and then fetched both files serially. */
+    const prefetch = {};
+    const prefetchBytes = (url) => fetch(url).then((r) => {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.arrayBuffer().then((b) => new Uint8Array(b));
+    }).catch((e) => {
+      trace("PREFETCH-FAIL", url + " " + (e && e.message ? e.message : e));
+      return null;
+    });
+    if (fwKey === "13.52") {
+      mark("PREFETCH-BEGIN", "patch=" + KPATCH_FILE + " payload=" + PAYLOAD_FILE);
+      const prefetchStarted = ultraElapsed();
+      prefetch.patch = prefetchBytes("slopkit/patches/1352.bin");
+      prefetch.payload = prefetchBytes(PAYLOAD_FILE);
+      prefetch.ready = Promise.all([prefetch.patch, prefetch.payload]).then((v) => {
+        mark("PREFETCH-READY", "patch=" + (v[0] ? v[0].length : 0) +
+          " payload=" + (v[1] ? v[1].length : 0) +
+          " ms=" + (ultraElapsed() - prefetchStarted));
+        return v;
+      });
+    }
     const needPatch = OWN_KERNEL_STAGE ? [] : ["k_sysent_661", "k_jmp_rsi"].filter(
       (k) => off[k] === undefined,
     );
@@ -1088,6 +1110,7 @@ let mainMf = null,
           params: params, keepAlive: keepAlive, mark: mark, state: state,
           libkernelBase: libkernelBase, webkitBase: webkitBase,
           stubAddr: stubAddr, off: off, fw: fwKey,
+          prefetch: fwKey === "13.52" ? prefetch : null,
           prepareMany: prepareMany, runPrepared: runPrepared,
         };
         if (params.get("afterglow") === "probe") {

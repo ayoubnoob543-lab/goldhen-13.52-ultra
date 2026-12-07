@@ -1146,6 +1146,20 @@ function pinCore() {
    to fail must be allowed to fail FAST. Only probes get a bound; the payload
    itself waits as long as it takes, because for it there is no
    Rueckfall. */
+/* The host starts these reads during the WebKit phase. undefined means no
+   prefetch was supplied; null means it failed and the normal fetch is used. */
+async function prefetched(kind) {
+  const c = host();
+  if (!c.prefetch || !c.prefetch[kind]) return undefined;
+  try {
+    const b = await c.prefetch[kind];
+    if (b) say("[fast] reused prefetched " + kind + " (" + b.length + " bytes)");
+    return b;
+  } catch (e) {
+    return null;
+  }
+}
+
 async function fetchBytes(url, tag, ms) {
   let ctl = null, timer = null;
   try {
@@ -1174,6 +1188,8 @@ async function applyFwBin(room) {
     return true;
   }
   let pset = null;
+  const pref = await prefetched("patch");
+  if (pref) pset = pref;
   {
     const fwBin = FW_KEY.replace(".", "") + ".bin";
     const candidates = [
@@ -1220,7 +1236,8 @@ async function applyFwBin(room) {
    A GoldHEN loader is the second form; going by its name it would have taken
    the composite path and been rejected by the length check. */
 async function loadEnabler(url, k, kbase, room) {
-  const blob = await fetchBytes(url, "e");
+  const pref = await prefetched("payload");
+  const blob = pref || await fetchBytes(url, "e");
   if (blob === null) return false;
   if (blob.length === GH.nlOff + GH.nlLen) {
     say("[e] " + blob.length + " bytes -- composite image, patch chain path");
@@ -1250,7 +1267,8 @@ async function loadPayload(url, preloaded) {
   const c = host();
   let blob = preloaded || null;
   if (blob === null) {
-    blob = await fetchBytes(url, "p");
+    const pref = await prefetched("payload");
+    blob = pref || await fetchBytes(url, "p");
     if (blob === null) return false;
   }
 
@@ -1443,7 +1461,8 @@ async function loadGoldhen(url, k, kbase, room, preloaded) {
   const c = host();
   let blob = preloaded || null;
   if (blob === null) {
-    blob = await fetchBytes(url, "g");
+    const pref = await prefetched("payload");
+    blob = pref || await fetchBytes(url, "g");
     if (blob === null) return false;
   }
 
