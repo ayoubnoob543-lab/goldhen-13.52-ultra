@@ -45,6 +45,8 @@ function onScriptError() {
 
 var hostStarted = false;
 var cacheWaiting = false;
+var cachePoll = null;
+function stopCachePoll() { if (cachePoll) { clearInterval(cachePoll); cachePoll = null; } }
 function startHost() {
 if (hostStarted) return;
 ultraHostLog("HOST-START", "cacheStatus=" + (window.applicationCache ? window.applicationCache.status : "missing"));
@@ -74,12 +76,17 @@ if (!isPS4) {
             cache.addEventListener("progress", function (e) { ultraHostLog("CACHE-PROGRESS", (e.loaded || 0) + "/" + (e.total || 0)); }, false);
             cache.addEventListener("noupdate", function () { ultraHostLog("CACHE-NOUPDATE"); startHost(); }, false);
             cache.addEventListener("cached", function () {
+                stopCachePoll();
                 ultraHostLog("CACHE-CACHED", "offline cache installed");
-                msgs.textContent = "Cache Installed Successfully. Close And Re-Open Your Browser.";
+                msgs.textContent = "Cache installed. Starting cached launcher...";
+                setTimeout(function () { try { location.reload(); } catch (e) { startHost(); } }, 500);
             }, false);
             cache.addEventListener("updateready", function () {
+                stopCachePoll();
                 ultraHostLog("CACHE-UPDATED", "offline cache updated");
-                msgs.textContent = "Cache Updated. Close And Re-Open Your Browser.";
+                try { cache.swapCache(); } catch (e) {}
+                msgs.textContent = "Cache updated. Starting cached launcher...";
+                setTimeout(function () { try { location.reload(); } catch (e) { startHost(); } }, 500);
             }, false);
             cache.addEventListener("error", function () {
                 ultraHostLog("CACHE-ERROR", "applicationCache update error");
@@ -91,6 +98,14 @@ if (!isPS4) {
                 ultraHostLog("CACHE-OBSOLETE", "cache invalidated");
                 msgs.textContent = "Offline cache is obsolete. Clear Browser Data and Re-Install Cache.";
             }, false);
+        }
+        if (!cachePoll) {
+            cachePoll = setInterval(function () {
+                try {
+                    if (cache.status === 1) { stopCachePoll(); ultraHostLog("CACHE-POLL-READY", "status=1"); startHost(); }
+                    else if (cache.status === 4) { stopCachePoll(); try { cache.swapCache(); } catch (e) {} location.reload(); }
+                } catch (e) {}
+            }, 500);
         }
         return;
     }

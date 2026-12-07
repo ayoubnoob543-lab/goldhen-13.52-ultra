@@ -32,7 +32,17 @@ function cacheLog(tag, detail) {
 }
 function DLProgress(e){Percent=(Math.round(e.loaded / e.total * 100));window.msgs.innerHTML="Installing Offline Cache: " + Percent + "%";cacheLog("CACHE-INSTALL-PROGRESS",Percent+"%");}
 var cacheDone = false;
-function DisplayCacheProgress(){if(cacheDone)return;cacheDone=true;cacheLog("CACHE-INSTALLED","offline cache ready");window.msgs.innerHTML="Cache Installed Successfully ✔";setTimeout(function(){window.msgs.innerHTML="Now Close And Re-Open Your Browser ...";},1500);}
+function DisplayCacheProgress(){
+  if(cacheDone)return;
+  cacheDone=true;
+  cacheLog("CACHE-INSTALLED","offline cache ready; reloading cached launcher");
+  window.msgs.innerHTML="Cache Installed Successfully ✔";
+  setTimeout(function(){
+    window.msgs.innerHTML="Starting cached 13.52 launcher ...";
+    cacheLog("CACHE-RELOAD","switching from installer to cached index");
+    try { location.reload(); } catch(e) { window.msgs.innerHTML="Close and re-open the PS4 browser ..."; }
+  },1500);
+}
 function CacheInstallWatch(){
   try {
     var st=window.applicationCache.status;
