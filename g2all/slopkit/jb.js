@@ -63,7 +63,10 @@ function persistUltraRun() {
 
 function hostOk() {
   var m = document.getElementById("msgs") || document.getElementById("msg");
-  if (m) m.innerHTML = "GoldHEN v2.4b18.14 Loaded ...";
+  if (m) {
+    m.innerHTML = "Payload ejecutado; verifica la notificación de GoldHEN en la consola ...";
+    m.style.color = "lightgreen";
+  }
 }
 function hostFail() {
   var m = document.getElementById("msgs") || document.getElementById("msg");
@@ -74,7 +77,10 @@ function hostFail() {
 }
 function hostAlready() {
   var m = document.getElementById("msgs") || document.getElementById("msg");
-  if (m) m.innerHTML = "GoldHEN is Already Loaded ...";
+  if (m) {
+    m.innerHTML = "Sesión ya marcada como completada; GoldHEN no se vuelve a ejecutar ...";
+    m.style.color = "#ffd166";
+  }
 }
 function hostRetry() {
   var m = document.getElementById("msgs") || document.getElementById("msg");
@@ -451,8 +457,7 @@ let mainMf = null,
 
   try {
     mark("RUN-START", "G2All chain");
-    /* Paint one frame instead of waiting a fixed 100 ms on every launch. */
-    await new Promise(function (r) { setTimeout(r, 16); });
+    /* No artificial launch delay: the offline cache is already local. */
     const { key, off } = offsetsFor(navigator.userAgent);
     ultraFirmware = key || "unknown";
     mark("FW", key || "(not a PS4 UA)");
@@ -1098,6 +1103,7 @@ let mainMf = null,
         mark("AG-FAIL", agError && agError.message ? agError.message : String(agError));
       }
       mark("AFTERGLOW-END", "ok=" + agOk + " ms=" + (ultraElapsed() - afterglowStarted));
+      if (agOk) mark("GOLDHEN-PAYLOAD-DISPATCHED", "loader completed; console notification still required");
       finishUI(agOk, agRan);
       // Only mark session done on success so a failed run can be retried.
       if (agOk) {
